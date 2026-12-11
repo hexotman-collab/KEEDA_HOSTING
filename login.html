@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KEEDA HOSTING — Secure Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--ac:#ef4444;--ac-dim:#ef444488;--ac-lite:#ef444415;}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#05000a;font-family:'JetBrains Mono',monospace;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    canvas{position:fixed;inset:0;z-index:0;opacity:.6}
+    
+    .container{position:relative;z-index:10;width:100%;max-width:420px;padding:0 20px}
+    .card{background:rgba(10, 0, 8, 0.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--ac-dim);border-radius:20px;padding:40px 30px;box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 40px var(--ac-lite);transition:all .3s ease;animation:floatIn .8s cubic-bezier(0.16, 1, 0.3, 1) both}
+    @keyframes floatIn{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+    
+    .brand-logo{width:80px;height:80px;margin:0 auto 20px;border-radius:20px;background:linear-gradient(135deg, var(--ac), #7c3aed);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px var(--ac-dim);position:relative;overflow:hidden}
+    .brand-logo::after{content:'';position:absolute;inset:0;background:linear-gradient(45deg, transparent 40%, rgba(255,255,255,.3) 50%, transparent 60%);animation:shine 3s infinite}
+    @keyframes shine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+    .brand-logo svg{width:50%;height:50%;fill:none;stroke:#fff;stroke-width:2;z-index:2}
+    
+    .brand{text-align:center;font-size:26px;font-weight:800;color:#fff;letter-spacing:2px;margin-bottom:6px}
+    .brand span{color:var(--ac);text-shadow:0 0 20px var(--ac)}
+    .sub{text-align:center;font-size:11px;color:#6b7280;letter-spacing:2px;margin-bottom:30px}
+    
+    .input-group{position:relative;margin-bottom:20px}
+    .input-group input{width:100%;padding:16px 16px 16px 50px;background:rgba(0,0,0,0.4);border:1px solid #2a2a3a;border-radius:12px;color:#fff;font-family:inherit;font-size:14px;outline:none;transition:all .3s}
+    .input-group input:focus{border-color:var(--ac);background:rgba(0,0,0,0.6);box-shadow:0 0 15px var(--ac-lite)}
+    .input-group .icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:20px;transition:transform .3s}
+    .input-group input:focus ~ .icon{transform:translateY(-50%) scale(1.1)}
+    
+    .btn-auth{width:100%;padding:16px;background:linear-gradient(90deg, var(--ac), #a855f7);border:none;border-radius:12px;color:#fff;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:1px;cursor:pointer;transition:all .3s;box-shadow:0 4px 15px var(--ac-dim);display:flex;align-items:center;justify-content:center;gap:10px}
+    .btn-auth:hover{transform:translateY(-2px);box-shadow:0 8px 25px var(--ac-dim);filter:brightness(1.1)}
+    .btn-auth:active{transform:translateY(0)}
+    
+    .error-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:12px;font-size:12px;color:#f87171;margin-bottom:20px;display:flex;align-items:center;gap:10px;animation:shake .4s ease}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+    
+    .footer{text-align:center;margin-top:30px;font-size:10px;color:#4b5563;letter-spacing:1px;line-height:1.6}
+  </style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+  <div class="container">
+    <div class="card">
+      <div class="brand-logo">
+        <span style="font-size:40px">🛡️</span>
+      </div>
+      <div class="brand">KEEDA<span>HOSTING</span></div>
+      <div class="sub">SECURE ACCESS TERMINAL</div>
+      
+      {% if error %}
+      <div class="error-box">⚠️ {{ error }}</div>
+      {% endif %}
+      
+      <form method="POST">
+        <div class="input-group">
+          <span class="icon">👤</span>
+          <input type="text" name="username" placeholder="Username" required autocomplete="username" autofocus>
+        </div>
+        <div class="input-group">
+          <span class="icon">🔒</span>
+          <input type="password" name="password" placeholder="Access Password" id="pw" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-auth">
+          <span>⚡ AUTHENTICATE</span>
+        </button>
+      </form>
+      
+      <div class="footer">SECURED BY KEEDA SYSTEMS<br>UNAUTHORIZED ACCESS IS PROHIBITED</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('matrix'), ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const chars = 'アイウエオカキクケコ01KEEDA HOSTING';
+    const cols = Math.floor(canvas.width / 16), drops = Array(cols).fill(1);
+    window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+    let hue = 0;
+    function applyColor() {
+      hue = (hue + 0.5) % 360;
+      const ac = `hsl(${hue}, 90%, 58%)`;
+      const dim = `hsla(${hue}, 90%, 58%, 0.53)`;
+      const lite = `hsla(${hue}, 90%, 58%, 0.08)`;
+      document.documentElement.style.setProperty('--ac', ac);
+      document.documentElement.style.setProperty('--ac-dim', dim);
+      document.documentElement.style.setProperty('--ac-lite', lite);
+    }
+    setInterval(applyColor, 50);
+
+    setInterval(() => {
+      const AC = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim();
+      ctx.fillStyle = 'rgba(5,0,10,0.08)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = AC; ctx.font = '14px JetBrains Mono, monospace'; ctx.globalAlpha = 0.3;
+      for (let i = 0; i < drops.length; i++) {
+        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 16, drops[i] * 16);
+        if (drops[i] * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+      ctx.globalAlpha = 1;
+    }, 60);
+  </script>
+</body>
+</html>
